@@ -1,0 +1,6 @@
+{
+  "name": "PrayogShala - Offline-First Virtual Science Lab",
+  "description": "Interactive multilingual virtual science lab for schools with realistic measurement uncertainty, safety prompts, local dialect audio narration, observation notebooks, and teacher assessment dashboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
