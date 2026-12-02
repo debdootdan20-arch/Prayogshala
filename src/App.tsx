@@ -23,7 +23,9 @@ import { PDFReportGenerator } from './services/pdfReport';
 import { Menu, X, Download, FlaskConical, BookOpen, Award, Users, HardDrive } from 'lucide-react';
 
 export default function App() {
-  const [lang, setLang] = useState<LanguageCode>('en');
+  const [lang, setLang] = useState<LanguageCode>(
+    () => StorageService.getLanguage()
+  );
   const [activeNav, setActiveNav] = useState<'experiments' | 'notebook' | 'teacher' | 'challenges' | 'sync'>('experiments');
   const [selectedExpId, setSelectedExpId] = useState<string>('exp_pendulum');
   const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
@@ -32,6 +34,12 @@ export default function App() {
 
   // Trials state for selected experiment
   const [trials, setTrials] = useState<ObservationTrial[]>(() => StorageService.getObservations('exp_pendulum'));
+
+  // Handle language selection and save the preference
+  const handleLanguageChange = (newLang: LanguageCode) => {
+    StorageService.setLanguage(newLang);
+    setLang(newLang);
+  };
 
   // Sync trials when experiment selection changes
   useEffect(() => {
@@ -154,7 +162,7 @@ export default function App() {
           <div className="flex-1">
             <Header
               lang={lang}
-              onLanguageChange={setLang}
+              onLanguageChange={handleLanguageChange}
               activeNav={activeNav}
               selectedExperiment={activeExperiment}
               isDarkMode={isDarkMode}

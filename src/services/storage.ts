@@ -1,4 +1,11 @@
-import { ObservationTrial, StudentSubmission, TeacherAssignment, StudentProfile, Badge } from '../types';
+import {
+  ObservationTrial,
+  StudentSubmission,
+  TeacherAssignment,
+  StudentProfile,
+  Badge,
+  LanguageCode
+} from '../types';
 
 const STORAGE_KEYS = {
   OBSERVATIONS: 'prayogshala_observations_v1',
@@ -348,22 +355,26 @@ export class StorageService {
     }
   }
 
-  static getLanguage(): string {
-    try {
-      return localStorage.getItem(STORAGE_KEYS.LANG) || 'en';
-    } catch {
-      return 'en';
-    }
-  }
+  static getLanguage(): LanguageCode {
+  try {
+    const savedLanguage = localStorage.getItem(STORAGE_KEYS.LANG);
 
-  static setLanguage(lang: string): void {
-    try {
-      localStorage.setItem(STORAGE_KEYS.LANG, lang);
-    } catch (e) {
-      console.warn(e);
-    }
+    return savedLanguage === 'bn' ? 'bn' : 'en';
+  } catch {
+    return 'en';
   }
+}
 
+static setLanguage(lang: LanguageCode): void {
+  try {
+    const supportedLanguage: LanguageCode =
+      lang === 'bn' ? 'bn' : 'en';
+
+    localStorage.setItem(STORAGE_KEYS.LANG, supportedLanguage);
+  } catch (e) {
+    console.warn('Unable to save language preference', e);
+  }
+}
   static getTheme(): 'dark' | 'light' {
     try {
       return (localStorage.getItem(STORAGE_KEYS.THEME) as 'dark' | 'light') || 'light';

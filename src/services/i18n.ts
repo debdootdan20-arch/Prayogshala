@@ -26,6 +26,9 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     offline_status: 'Offline Ready',
     synced_status: 'Local Data Saved',
     switch_lang: 'Language / भाषा',
+    active_lab: 'Active Lab',
+    toggle_theme: 'Toggle Theme',
+    export_report: 'Export Report',
 
     // Experiments list
     exp_title_pendulum: 'Simple Pendulum: Measuring g',
@@ -164,6 +167,29 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     import_backup: 'Import Offline Backup Package',
     storage_used: 'Local Storage Cache',
     clear_local: 'Reset Local Cache',
+
+    section_inputs: 'Inputs',
+    section_measurements: 'Measurements',
+    section_uncertainty: 'Uncertainty',
+    section_calculated_output: 'Calculated Output',
+    section_observation_notes: 'Observation Notes & Circuit Data',
+    section_actions: 'Actions',
+    btn_play_audio: 'Play Audio',
+    btn_delete_trial: 'Delete Trial',
+    btn_clear_trials: 'Clear All Trials',
+    label_x_axis: 'X-Axis',
+    label_y_axis: 'Y-Axis',
+    label_slope: 'Slope',
+    label_error_propagation: 'Uncertainty & Error Propagation Model',
+    label_experimental_constant: 'Experimental constant calculated from dataset',
+    label_percentage_uncertainty: 'Percentage relative uncertainty',
+    label_formal_report: 'Formal Practical Lab Report',
+    label_student: 'Student',
+    label_date: 'Date',
+    label_aim_principle: 'Aim & Scientific Principle',
+    label_student_conclusion: 'Student Conclusion & Analysis',
+    btn_generate_pdf: 'Generate & Export Official PDF',
+
   },
 
   hi: {
@@ -311,6 +337,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     import_backup: 'ऑफ़लाइन बैकअप आयात करें',
     storage_used: 'स्थानीय मेमोरी स्थिति',
     clear_local: 'कैश रीसेट करें',
+
   },
 
   bn: {
@@ -326,6 +353,9 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     offline_status: 'অফলাইন প্রস্তুত',
     synced_status: 'স্থানীয় ডেটা সংরক্ষিত',
     switch_lang: 'ভাষা পরিবর্তন',
+    active_lab: 'সক্রিয় ল্যাব',
+    toggle_theme: 'থিম পরিবর্তন',
+    export_report: 'রিপোর্ট রপ্তানি',
 
     exp_title_pendulum: 'সরল দোলক: অভিকর্ষজ ত্বরণ (g) নির্ণয়',
     exp_desc_pendulum: 'দোলকের দৈর্ঘ্য ও পর্যায়কালের সম্পর্ক পর্যবেক্ষণ করে বাস্তবসম্মত প্রতিক্রিয়া ত্রুটিসহ পৃথিবীর অভিকর্ষজ ত্বরণ (g) নির্ণয় করো।',
@@ -455,6 +485,31 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     import_backup: 'অফলাইন ব্যাকআপ লোড করো',
     storage_used: 'স্থানীয় মেমরি ব্যবহার',
     clear_local: 'মেমরি রিসেট করো',
+
+    section_inputs: 'ইনপুট',
+    section_measurements: 'পরিমাপ',
+    section_uncertainty: 'অনিশ্চয়তা',
+    section_calculated_output: 'গণনাকৃত ফলাফল',
+    section_observation_notes: 'পর্যবেক্ষণ নোট ও বর্তনী তথ্য',
+    section_actions: 'কার্যক্রম',
+    btn_play_audio: 'অডিও চালাও',
+    btn_delete_trial: 'পরীক্ষণ মুছে ফেলো',
+    btn_clear_trials: 'সমস্ত পরীক্ষণ মুছে ফেলো',
+    label_x_axis: 'X-অক্ষ',
+    label_y_axis: 'Y-অক্ষ',
+    label_slope: 'নতি',
+    label_error_propagation: 'অনিশ্চয়তা ও ত্রুটি প্রসারণ মডেল',
+    label_experimental_constant: 'উপাত্ত থেকে গণনাকৃত পরীক্ষণীয় ধ্রুবক',
+    label_percentage_uncertainty: 'শতকরা আপেক্ষিক অনিশ্চয়তা',
+    label_formal_report: 'আনুষ্ঠানিক ব্যবহারিক পরীক্ষণের প্রতিবেদন',
+    label_student: 'শিক্ষার্থী',
+    label_date: 'তারিখ',
+    label_aim_principle: 'উদ্দেশ্য ও বৈজ্ঞানিক নীতি',
+    label_student_conclusion: 'শিক্ষার্থীর উপসংহার ও বিশ্লেষণ',
+    btn_generate_pdf: 'অফিশিয়াল PDF তৈরি ও রপ্তানি করো',
+    Ready_to_Begin_Practical_Laboratory_Work: 'প্রায়তিক পরীক্ষণে শুরু করতে চান?',
+    Switch_to_the_interactive_simulation_workbench_to_calibrate_variables_and_log_data: 'পরিবর্তনশীলতা ক্যালিব্রেট করতে এবং ডেটা লগ করতে ইন্টারেক্টিভ সিমুলেশন ওয়ার্কবেঞ্চে যান।', 
+     
   },
 
   mr: {

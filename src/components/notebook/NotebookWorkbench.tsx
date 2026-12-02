@@ -134,8 +134,9 @@ export const NotebookWorkbench: React.FC<Props> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
         <div>
           <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <span className="text-blue-600 dark:text-blue-400">📓</span>
-            <span>{t('notebook_title')}</span>
+             <span className="text-blue-600 dark:text-blue-400 font-semibold">
+  {t('label_slope')} (m): {regression.m.toFixed(3)}
+</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {trials.length} {t('trials_count_label') || 'trials logged'} &bull; {experiment.defaultTitle}
@@ -193,7 +194,11 @@ export const NotebookWorkbench: React.FC<Props> = ({
             <div className="text-center py-12 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
               <span className="text-3xl block mb-2">📋</span>
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                {lang === 'hi' ? 'अभी तक कोई अवलोकन दर्ज नहीं किया गया' : 'No quantitative trials recorded yet'}
+                {lang === 'bn'
+  ? 'এখনও কোনো পরিমাণগত পরীক্ষণ নথিভুক্ত করা হয়নি'
+  : lang === 'hi'
+    ? 'अभी तक कोई अवलोकन दर्ज नहीं किया गया'
+    : 'No quantitative trials recorded yet'}
               </p>
               <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
                 {getNotesPlaceholder()}
@@ -204,13 +209,12 @@ export const NotebookWorkbench: React.FC<Props> = ({
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-400 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-800">
                   <tr>
-                    <th className="p-3">#</th>
-                    <th className="p-3">Inputs</th>
-                    <th className="p-3">Measurements</th>
-                    <th className="p-3">Uncertainty (&plusmn;&Delta;)</th>
-                    <th className="p-3">Calculated Output</th>
-                    <th className="p-3">Observation Notes & Circuit Data</th>
-                    <th className="p-3 text-right">Actions</th>
+ <th className="p-3">{t('section_inputs')}</th>
+<th className="p-3">{t('section_measurements')}</th>
+<th className="p-3">{t('section_uncertainty')}</th>
+<th className="p-3">{t('section_calculated_output')}</th>
+<th className="p-3">{t('section_observation_notes')}</th>
+<th className="p-3 text-right">{t('section_actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-mono">
@@ -258,7 +262,7 @@ export const NotebookWorkbench: React.FC<Props> = ({
                             className="mt-1 flex items-center gap-1 text-[10px] text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-md hover:underline cursor-pointer"
                           >
                             <Volume2 className="w-3 h-3" />
-                            <span>Play Audio</span>
+                             <span>{t('btn_play_audio')}</span>
                           </button>
                         )}
                       </td>
@@ -266,7 +270,7 @@ export const NotebookWorkbench: React.FC<Props> = ({
                         <button
                           onClick={() => onDeleteTrial(trial.id)}
                           className="p-1.5 text-slate-400 hover:text-rose-500 transition rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                          title="Delete trial"
+                           title={t('btn_delete_trial')}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -285,7 +289,7 @@ export const NotebookWorkbench: React.FC<Props> = ({
                 onClick={onClearAll}
                 className="text-xs text-rose-500 hover:text-rose-600 font-semibold transition cursor-pointer"
               >
-                Clear All Trials
+                {t('btn_clear_all_trials')}
               </button>
 
               <div className="flex items-center gap-2">
@@ -294,7 +298,7 @@ export const NotebookWorkbench: React.FC<Props> = ({
                   className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition shadow-md shadow-blue-500/20 cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Download Official PDF Lab Report</span>
+                   <span>{t('btn_download_official_report')}</span>
                 </button>
               </div>
             </div>
@@ -309,7 +313,7 @@ export const NotebookWorkbench: React.FC<Props> = ({
           <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-950/60 p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5">
-                <span className="text-slate-500 font-medium">X-Axis:</span>
+                 <span className="text-slate-500 font-medium">{t('label_x_axis')}:</span>
                 <input
                   type="text"
                   value={activeX}
@@ -319,7 +323,7 @@ export const NotebookWorkbench: React.FC<Props> = ({
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="text-slate-500 font-medium">Y-Axis:</span>
+                <span className="text-slate-500 font-medium">{t('label_y_axis')}:</span>
                 <input
                   type="text"
                   value={activeY}
@@ -447,10 +451,13 @@ export const NotebookWorkbench: React.FC<Props> = ({
           <div className="bg-blue-50/70 dark:bg-blue-950/40 p-4 rounded-xl border border-blue-200 dark:border-blue-900/50 space-y-2 text-xs text-blue-950 dark:text-blue-200">
             <h4 className="font-bold flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-blue-500" />
-              <span>Uncertainty & Error Propagation Model</span>
+              <span>{t('label_error_propagation')}</span>
             </h4>
             <p className="leading-relaxed text-xs">
-              Experimental constant calculated from dataset: <strong>{meanVal.toFixed(3)} &plusmn; {stdError.toFixed(3)}</strong>. The percentage relative uncertainty is <strong>{meanVal > 0 ? ((stdError / meanVal) * 100).toFixed(2) : 0}%</strong>.
+              <p className="leading-relaxed text-xs">
+  {t('label_experimental_constant')}: <strong>{meanVal.toFixed(3)} &plusmn; {stdError.toFixed(3)}</strong>.
+  {t('label_percentage_uncertainty')}: <strong>{meanVal > 0 ? ((stdError / meanVal) * 100).toFixed(2) : 0}%</strong>.
+</p>
             </p>
           </div>
         </div>
