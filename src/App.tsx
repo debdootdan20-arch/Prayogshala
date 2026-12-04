@@ -17,36 +17,40 @@ import { OfflineSyncPanel } from './components/sync/OfflineSyncPanel';
 
 import { EXPERIMENTS } from './data/experiments';
 import { LanguageCode, ObservationTrial, StudentProfile, ExperimentDef } from './types';
-import { getTranslation } from './services/i18n';
+import { getTranslation, translateText, INDIC_LANG_MAP, cleanSourceText } from './services/translate';
 import { StorageService } from './services/storage';
 import { PDFReportGenerator } from './services/pdfReport';
-import { Menu, X, Download, FlaskConical, BookOpen, Award, Users, HardDrive } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
+
+const originalTextMap = new WeakMap<Text, string>();
+const appliedTranslationMap = new WeakMap<Text, string>();
 
 export default function App() {
-  const [lang, setLang] = useState<LanguageCode>(
-    () => StorageService.getLanguage()
-  );
+  const [lang, setLang] = useState<LanguageCode>(() => StorageService.getLanguage());
+  const [, setTranslationVersion] = useState<number>(0);
   const [activeNav, setActiveNav] = useState<'experiments' | 'notebook' | 'teacher' | 'challenges' | 'sync'>('experiments');
   const [selectedExpId, setSelectedExpId] = useState<string>('exp_pendulum');
   const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [profile, setProfile] = useState<StudentProfile>(() => StorageService.getProfile());
-
-  // Trials state for selected experiment
   const [trials, setTrials] = useState<ObservationTrial[]>(() => StorageService.getObservations('exp_pendulum'));
 
-  // Handle language selection and save the preference
   const handleLanguageChange = (newLang: LanguageCode) => {
     StorageService.setLanguage(newLang);
     setLang(newLang);
   };
 
-  // Sync trials when experiment selection changes
+  // Re-render components whenever IndicTrans2 returns a batch
+  useEffect(() => {
+    const onTranslated = () => setTranslationVersion((v) => v + 1);
+    window.addEventListener('indic-translations-updated', onTranslated);
+    return () => window.removeEventListener('indic-translations-updated', onTranslated);
+  }, []);
+
   useEffect(() => {
     setTrials(StorageService.getObservations(selectedExpId));
   }, [selectedExpId]);
 
-  // Sync Dark mode with HTML document class
   useEffect(() => {
     if (isDarkMode) {
       document.documentElement.classList.add('dark');
@@ -55,13 +59,170 @@ export default function App() {
     }
   }, [isDarkMode]);
 
+  // Translate all remaining English text nodes, placeholders, titles, and aria-labels
+  useEffect(() => {
+    let isCancelled = false;
+    let throttleTimer: ReturnType<typeof setTimeout> | null = null;
+    let isApplying = false;
+
+    const collectTextNodes = (): Text[] => {
+      const nodes: Text[] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let current = walker.nextNode();
+      while (current) {
+        const textNode = current as Text;
+        const parentTag = textNode.parentElement?.tagName;
+        if (
+          parentTag &&
+          !['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'PRE'].includes(parentTag)
+        ) {
+          nodes.push(textNode);
+        }
+        current = walker.nextNode();
+      }
+      return nodes;
+    };
+
+    const shouldTranslate = (text: string): boolean => {
+      const trimmed = text.trim();
+      if (!trimmed || trimmed.length < 2) return false;
+      if (!/[A-Za-z]{2,}/.test(trimmed)) return false;
+      if (/[=√π∫∑]/.test(trimmed) && !/[A-Za-z]{4,}/.test(trimmed)) return false;
+      return true;
+    };
+
+    const runPageTranslation = async () => {
+      if (isCancelled || isApplying) return;
+      isApplying = true;
+
+      try {
+        const nodes = collectTextNodes();
+        const attrElements = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            'input[placeholder], textarea[placeholder], [title], [aria-label]'
+          )
+        );
+
+        // Restore original English when English is active
+        if (lang === 'en' || !INDIC_LANG_MAP[lang]) {
+          for (const node of nodes) {
+            const orig = originalTextMap.get(node);
+            if (orig !== undefined && node.nodeValue !== orig) {
+              node.nodeValue = orig;
+            }
+            appliedTranslationMap.delete(node);
+          }
+          for (const el of attrElements) {
+            for (const attr of ['placeholder', 'title', 'aria-label'] as const) {
+              const saved = el.getAttribute(`data-orig-${attr}`);
+              if (saved !== null) el.setAttribute(attr, saved);
+            }
+          }
+          return;
+        }
+
+        const targetCode = INDIC_LANG_MAP[lang];
+        const textItems: { node: Text; orig: string; trimmed: string }[] = [];
+        const attrItems: {
+          el: HTMLElement;
+          attr: 'placeholder' | 'title' | 'aria-label';
+          orig: string;
+        }[] = [];
+
+         for (const node of nodes) {
+          const currentVal = node.nodeValue ?? '';
+          if (appliedTranslationMap.get(node) === currentVal) continue;
+
+          if (!originalTextMap.has(node) || /[A-Za-z]{2,}/.test(currentVal)) {
+            originalTextMap.set(node, currentVal);
+          }
+
+          const orig = originalTextMap.get(node) ?? currentVal;
+          const trimmed = cleanSourceText(orig);
+          if (!shouldTranslate(trimmed)) continue;
+
+          textItems.push({ node, orig: trimmed, trimmed });
+        }
+
+        for (const el of attrElements) {
+          for (const attr of ['placeholder', 'title', 'aria-label'] as const) {
+            const val = el.getAttribute(attr);
+            if (!val) continue;
+
+            if (!el.hasAttribute(`data-orig-${attr}`) || /[A-Za-z]{2,}/.test(val)) {
+              el.setAttribute(`data-orig-${attr}`, val);
+            }
+            const origVal = el.getAttribute(`data-orig-${attr}`) ?? val;
+            if (shouldTranslate(origVal) && val === origVal) {
+              attrItems.push({ el, attr, orig: cleanSourceText(origVal) });
+            }
+          }
+        }
+
+        const uniqueTexts = Array.from(
+          new Set([
+            ...textItems.map((i) => i.trimmed),
+            ...attrItems.map((i) => i.orig),
+          ])
+        );
+
+        if (uniqueTexts.length === 0) return;
+
+        const translatedList = await translateText(uniqueTexts, targetCode);
+        if (isCancelled) return;
+
+        const lookup = new Map<string, string>();
+        uniqueTexts.forEach((src, idx) => {
+          lookup.set(src, translatedList[idx]);
+        });
+
+        for (const { node, orig, trimmed } of textItems) {
+          const translated = lookup.get(trimmed);
+          const updatedVal =
+            translated && translated !== trimmed ? orig.replace(trimmed, translated) : orig;
+          node.nodeValue = updatedVal;
+          appliedTranslationMap.set(node, updatedVal);
+        }
+
+        for (const { el, attr, orig } of attrItems) {
+          const translated = lookup.get(orig);
+          if (translated && translated !== orig) {
+            el.setAttribute(attr, translated);
+          }
+        }
+      } catch (err) {
+        console.warn('IndicTrans2 DOM translation skipped:', err);
+      } finally {
+        isApplying = false;
+      }
+    };
+
+    runPageTranslation();
+
+    // Throttle instead of debounce so running timers do not block translation
+    const observer = new MutationObserver(() => {
+      if (isApplying || lang === 'en' || throttleTimer) return;
+      throttleTimer = setTimeout(() => {
+        throttleTimer = null;
+        runPageTranslation();
+      }, 150);
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+    return () => {
+      isCancelled = true;
+      observer.disconnect();
+      if (throttleTimer) clearTimeout(throttleTimer);
+    };
+  }, [lang, activeNav, selectedExpId]);
+
   const activeExperiment: ExperimentDef = EXPERIMENTS.find((e) => e.id === selectedExpId) || EXPERIMENTS[0];
 
   const handleTrialAdded = (trial: ObservationTrial) => {
     trial.trialNumber = trials.length + 1;
     const updated = StorageService.saveObservation(selectedExpId, trial);
     setTrials(updated);
-    // Award XP
     StorageService.addXP(25, 'Recorded Quantitative Trial');
     setProfile(StorageService.getProfile());
   };
@@ -101,7 +262,6 @@ export default function App() {
 
   return (
     <div className="flex h-screen w-screen bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-200 font-sans overflow-hidden">
-      {/* High Density Desktop Sidebar */}
       <div className="hidden md:flex shrink-0">
         <Sidebar
           lang={lang}
@@ -114,7 +274,6 @@ export default function App() {
         />
       </div>
 
-      {/* Mobile Drawer Navigation */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden bg-black/60 backdrop-blur-sm">
           <div className="w-72 h-full bg-slate-900 shadow-2xl flex flex-col">
@@ -149,9 +308,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Main High Density Viewport Container */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Top Header */}
         <div className="flex items-center">
           <button
             onClick={() => setMobileMenuOpen(true)}
@@ -173,12 +330,9 @@ export default function App() {
           </div>
         </div>
 
-        {/* Scrollable Main Content Space */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
-          {/* VIEW 1: EXPERIMENTS SIMULATION & WORKBENCH */}
           {activeNav === 'experiments' && (
             <div className="space-y-6 max-w-7xl mx-auto">
-              {/* Active Lab Component */}
               {selectedExpId === 'exp_pendulum' && (
                 <PendulumLab
                   experiment={activeExperiment}
@@ -211,7 +365,6 @@ export default function App() {
                 />
               )}
 
-              {/* Observation Notebook directly embedded below active simulation */}
               <NotebookWorkbench
                 experiment={activeExperiment}
                 trials={trials}
@@ -223,7 +376,6 @@ export default function App() {
             </div>
           )}
 
-          {/* VIEW 2: FULL NOTEBOOK WORKBENCH */}
           {activeNav === 'notebook' && (
             <div className="space-y-6 max-w-7xl mx-auto">
               <div className="flex items-center gap-3 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
@@ -254,14 +406,12 @@ export default function App() {
             </div>
           )}
 
-          {/* VIEW 3: TEACHER DASHBOARD */}
           {activeNav === 'teacher' && (
             <div className="max-w-7xl mx-auto">
               <TeacherDashboard lang={lang} />
             </div>
           )}
 
-          {/* VIEW 4: CHALLENGES & BADGES */}
           {activeNav === 'challenges' && (
             <div className="max-w-7xl mx-auto">
               <ChallengeHub
@@ -275,7 +425,6 @@ export default function App() {
             </div>
           )}
 
-          {/* VIEW 5: OFFLINE SYNC & BACKUP */}
           {activeNav === 'sync' && (
             <div className="max-w-7xl mx-auto">
               <OfflineSyncPanel

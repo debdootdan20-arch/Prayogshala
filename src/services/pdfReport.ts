@@ -1,7 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ObservationTrial, ExperimentDef, StudentProfile, LanguageCode } from '../types';
-import { getTranslation } from './i18n';
+import { getTranslation } from './translate';
 
 export interface PDFReportOptions {
   experiment: ExperimentDef;

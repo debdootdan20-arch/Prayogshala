@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { FlaskConical, BookOpen, Users, Award, HardDrive, Atom, TestTube, Leaf, ChevronDown, ChevronRight } from 'lucide-react';
 import { ExperimentDef, LanguageCode, StudentProfile, ExperimentCategory } from '../../types';
 import { EXPERIMENTS } from '../../data/experiments';
-import { getTranslation } from '../../services/i18n';
+import { getTranslation } from '../../services/translate';
 
 interface Props {
   lang: LanguageCode;

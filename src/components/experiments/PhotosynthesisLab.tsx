@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Volume2, VolumeX, Mic, PlusCircle, RotateCcw, ShieldAlert, Sparkles, Sun, Droplets, Thermometer, Timer, CheckCircle2, ChevronRight, ArrowRight, Lightbulb, BookOpen, FlaskConical, Play, Pause } from 'lucide-react';
 import { ExperimentDef, LanguageCode, ObservationTrial } from '../../types';
-import { getTranslation } from '../../services/i18n';
+import { getTranslation } from '../../services/translate';
 import { SpeechService } from '../../services/speech';
 import { getAudioGuide } from '../../data/audioGuides';
 import { ExperimentTheoryView } from '../common/ExperimentTheoryView';

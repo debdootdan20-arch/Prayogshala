@@ -1,7 +1,7 @@
 import React from 'react';
 import { Globe, Sun, Moon, Award, Download, ShieldCheck, RefreshCw, Layers } from 'lucide-react';
 import { ExperimentDef, LanguageCode, StudentProfile } from '../../types';
-import { SUPPORTED_LANGUAGES, getTranslation } from '../../services/i18n';
+import { SUPPORTED_LANGUAGES, getTranslation } from '../../services/translate';
 
 interface Props {
   lang: LanguageCode;

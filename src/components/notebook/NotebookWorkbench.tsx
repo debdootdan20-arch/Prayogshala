@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Download, Trash2, TrendingUp, Table, FileText, Sparkles, Volume2, Mic, Printer, CheckCircle, BarChart2, FileCheck } from 'lucide-react';
 import { ObservationTrial, ExperimentDef, LanguageCode, StudentProfile } from '../../types';
-import { getTranslation } from '../../services/i18n';
+import { getTranslation } from '../../services/translate';
 import { StorageService } from '../../services/storage';
 import { SpeechService } from '../../services/speech';
 import { PDFReportGenerator } from '../../services/pdfReport';

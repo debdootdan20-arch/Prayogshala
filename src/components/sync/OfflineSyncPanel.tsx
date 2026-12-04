@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Download, Upload, HardDrive, WifiOff, CheckCircle2, RefreshCw, AlertTriangle, Database } from 'lucide-react';
 import { LanguageCode } from '../../types';
-import { getTranslation } from '../../services/i18n';
+import { getTranslation } from '../../services/translate';
 import { StorageService } from '../../services/storage';
 import { SpeechService } from '../../services/speech';
 

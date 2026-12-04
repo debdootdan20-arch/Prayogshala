@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StorageService } from '../../services/storage';
-import { getTranslation } from '../../services/i18n';
+import { getTranslation } from '../../services/translate';
 import { getExperimentTheory } from '../../data/experimentTheory';
 import { LanguageCode } from '../../types';
 import {

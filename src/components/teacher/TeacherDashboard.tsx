@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Download, Users, PlusCircle, CheckCircle, Award, AlertCircle, FileText, BarChart3, Filter, Sparkles } from 'lucide-react';
 import { StudentSubmission, TeacherAssignment, LanguageCode } from '../../types';
-import { getTranslation } from '../../services/i18n';
+import { getTranslation } from '../../services/translate';
 import { StorageService } from '../../services/storage';
 import { SpeechService } from '../../services/speech';
 

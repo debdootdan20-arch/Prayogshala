@@ -1,7 +1,7 @@
 import React from 'react';
 import { FlaskConical, Globe, Sun, Moon, ShieldCheck, WifiOff, Award, BookOpen, Users, HardDrive, RefreshCw } from 'lucide-react';
 import { LanguageCode, StudentProfile } from '../../types';
-import { SUPPORTED_LANGUAGES, getTranslation } from '../../services/i18n';
+import { SUPPORTED_LANGUAGES, getTranslation } from '../../services/translate';
 
 interface Props {
   lang: LanguageCode;
