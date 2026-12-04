@@ -27,7 +27,7 @@ const appliedTranslationMap = new WeakMap<Text, string>();
 
 export default function App() {
   const [lang, setLang] = useState<LanguageCode>(() => StorageService.getLanguage());
-  const [, setTranslationVersion] = useState<number>(0);
+  const [translationVersion, setTranslationVersion] = useState<number>(0);
   const [activeNav, setActiveNav] = useState<'experiments' | 'notebook' | 'teacher' | 'challenges' | 'sync'>('experiments');
   const [selectedExpId, setSelectedExpId] = useState<string>('exp_pendulum');
   const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
@@ -215,7 +215,7 @@ export default function App() {
       observer.disconnect();
       if (throttleTimer) clearTimeout(throttleTimer);
     };
-  }, [lang, activeNav, selectedExpId]);
+  }, [lang, activeNav, selectedExpId, translationVersion]);
 
   const activeExperiment: ExperimentDef = EXPERIMENTS.find((e) => e.id === selectedExpId) || EXPERIMENTS[0];
 

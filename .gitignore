@@ -6,3 +6,11 @@ coverage/
 *.log
 .env*
 !.env.example
+.venv/
+venv/
+**/.venv/
+**/.venv-backend/
+__pycache__/
+*.py[cod]
+node_modules/
+dist/

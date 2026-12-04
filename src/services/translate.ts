@@ -1,3 +1,4 @@
+
 import { LanguageCode, LanguageMeta } from '../types';
 
 const API_URL = 'http://127.0.0.1:8000/translate';
@@ -43,6 +44,12 @@ const EN_STRINGS: Record<string, string> = {
   active_lab: 'Active Lab',
   toggle_theme: 'Toggle Theme',
   export_report: 'Export Report',
+    pendulum_step_1: 'Length and Mass Setup',
+  pendulum_step_2: 'Angle and Environment',
+  pendulum_step_3: 'Oscillations and Stopwatch',
+  pendulum_step_4: 'Time Period and Calculation of Gravity',
+  cta_ready_practical: 'Ready to Begin Practical Laboratory Work?',
+  cta_practical_description: 'Switch to the interactive simulation workbench to calibrate variables and record observations.',
 
   exp_title_pendulum: 'Simple Pendulum: Measuring g',
   exp_desc_pendulum:
@@ -207,7 +214,7 @@ const EN_STRINGS: Record<string, string> = {
     'Switch to the interactive simulation workbench to calibrate variables and log data.',
 };
 
-// Strip hardcoded Hindi (/ वैज्ञानिक नियम:) and normalize whitespace before sending to IndicTrans2
+// Remove hardcoded Hindi text and normalize whitespace.
 export function cleanSourceText(text: string): string {
   return text
     .replace(/\s*\/\s*[\u0900-\u097F\s:]+/g, '')
@@ -220,14 +227,17 @@ function humanizeKey(key: string): string {
     return key
       .replace(/_label$/, '')
       .split('_')
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
       .join(' ');
   }
+
   return key;
 }
 
 function loadCache(): Record<string, string> {
   try {
+    if (typeof localStorage === 'undefined') return {};
+
     const raw = localStorage.getItem(CACHE_KEY);
     return raw ? JSON.parse(raw) : {};
   } catch {
@@ -235,86 +245,183 @@ function loadCache(): Record<string, string> {
   }
 }
 
-function saveCache(cache: Record<string, string>) {
+function saveCache(cache: Record<string, string>): void {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+    }
   } catch {
-    // Ignore storage quota errors
+    // Ignore storage quota errors.
   }
 }
 
 const memoryCache: Record<string, string> = loadCache();
 const pendingByLang = new Map<string, Set<string>>();
 const inFlight = new Set<string>();
+
+// Keep automatic queue retries bounded.
+const queueRetryCount = new Map<string, number>();
+const MAX_QUEUE_RETRIES = 1;
+
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 
-async function sendBatch(tgtLang: string, batch: string[]): Promise<void> {
-  const response = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      sentences: batch,
-      tgt_lang: tgtLang,
-    }),
-  });
+async function sendBatch(
+  tgtLang: string,
+  batch: string[]
+): Promise<void> {
+  const maxAttempts = 3;
 
-  if (!response.ok) {
-    throw new Error(`IndicTrans2 HTTP ${response.status}`);
-  }
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          sentences: batch,
+          tgt_lang: tgtLang,
+        }),
+      });
 
-  const data: { translations: string[] } = await response.json();
-  batch.forEach((src, idx) => {
-    if (data.translations[idx]) {
-      memoryCache[`${tgtLang}::${src}`] = data.translations[idx];
+      if (!response.ok) {
+        throw new Error(`IndicTrans2 HTTP ${response.status}`);
+      }
+
+      const data: { translations?: unknown } = await response.json();
+
+      if (
+        !Array.isArray(data.translations) ||
+        data.translations.length !== batch.length ||
+        !data.translations.every(
+          (item) => typeof item === 'string' && item.trim().length > 0
+        )
+      ) {
+        throw new Error('Invalid or incomplete translation response');
+      }
+
+      const translations = data.translations as string[];
+
+      batch.forEach((source, index) => {
+        memoryCache[`${tgtLang}::${source}`] =
+          translations[index].trim();
+      });
+
+      saveCache(memoryCache);
+      return;
+    } catch (error) {
+      console.error(
+        `[IndicTrans2] Attempt ${attempt}/${maxAttempts} failed:`,
+        error
+      );
+
+      if (attempt === maxAttempts) {
+        throw error;
+      }
+
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, attempt * 1000);
+      });
     }
-  });
-  saveCache(memoryCache);
+  }
 }
 
-async function flushQueues() {
+async function flushQueues(): Promise<void> {
   flushTimer = null;
-  let updated = false;
 
-  for (const [tgtLang, set] of pendingByLang.entries()) {
-    const items = Array.from(set);
-    set.clear();
+  let updated = false;
+  let retryNeeded = false;
+
+  for (const [tgtLang, pendingSet] of pendingByLang.entries()) {
+    const items = Array.from(pendingSet);
+    pendingSet.clear();
+
     if (items.length === 0) continue;
 
     for (let i = 0; i < items.length; i += 20) {
       const chunk = items.slice(i, i + 20);
-      chunk.forEach((s) => inFlight.add(`${tgtLang}::${s}`));
+
+      chunk.forEach((sentence) => {
+        inFlight.add(`${tgtLang}::${sentence}`);
+      });
+
       try {
         await sendBatch(tgtLang, chunk);
         updated = true;
-      } catch (err) {
-        console.error('[IndicTrans2] Server unreachable at http://127.0.0.1:8000/translate:', err);
+
+        chunk.forEach((sentence) => {
+          queueRetryCount.delete(`${tgtLang}::${sentence}`);
+        });
+      } catch (error) {
+        console.error(
+          `[IndicTrans2] Translation failed for ${tgtLang}:`,
+          error
+        );
+
+        chunk.forEach((sentence) => {
+          const key = `${tgtLang}::${sentence}`;
+          const attempts = queueRetryCount.get(key) ?? 0;
+
+          if (attempts < MAX_QUEUE_RETRIES) {
+            queueRetryCount.set(key, attempts + 1);
+            pendingSet.add(sentence);
+            retryNeeded = true;
+          } else {
+            console.error(
+              `[IndicTrans2] Giving up automatic retry for: ${sentence}`
+            );
+
+            queueRetryCount.delete(key);
+          }
+        });
       } finally {
-        chunk.forEach((s) => inFlight.delete(`${tgtLang}::${s}`));
+        chunk.forEach((sentence) => {
+          inFlight.delete(`${tgtLang}::${sentence}`);
+        });
       }
     }
   }
 
   if (updated && typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('indic-translations-updated'));
+    window.dispatchEvent(
+      new Event('indic-translations-updated')
+    );
+  }
+
+  if (retryNeeded && !flushTimer) {
+    flushTimer = setTimeout(() => {
+      void flushQueues();
+    }, 5000);
   }
 }
 
-function queueForModel(text: string, tgtLang: string) {
+function queueForModel(text: string, tgtLang: string): void {
   const cleaned = cleanSourceText(text);
+
   if (!cleaned) return;
 
   const cacheKey = `${tgtLang}::${cleaned}`;
-  if (cacheKey in memoryCache || inFlight.has(cacheKey)) return;
 
-  let set = pendingByLang.get(tgtLang);
-  if (!set) {
-    set = new Set<string>();
-    pendingByLang.set(tgtLang, set);
+  if (
+    cacheKey in memoryCache ||
+    inFlight.has(cacheKey)
+  ) {
+    return;
   }
-  set.add(cleaned);
+
+  let pendingSet = pendingByLang.get(tgtLang);
+
+  if (!pendingSet) {
+    pendingSet = new Set<string>();
+    pendingByLang.set(tgtLang, pendingSet);
+  }
+
+  pendingSet.add(cleaned);
 
   if (!flushTimer) {
-    flushTimer = setTimeout(flushQueues, 50);
+    flushTimer = setTimeout(() => {
+      void flushQueues();
+    }, 50);
   }
 }
 
@@ -322,13 +429,19 @@ export async function translateText(
   sentences: string | string[],
   tgtLang: string = 'ben_Beng'
 ): Promise<string[]> {
-  const list = (Array.isArray(sentences) ? sentences : [sentences]).map(cleanSourceText);
+  const list = (
+    Array.isArray(sentences) ? sentences : [sentences]
+  ).map(cleanSourceText);
+
   if (list.length === 0) return [];
 
   const uncached: string[] = [];
+
   for (const text of list) {
     if (!text) continue;
+
     const key = `${tgtLang}::${text}`;
+
     if (!(key in memoryCache) && !uncached.includes(text)) {
       uncached.push(text);
     }
@@ -336,24 +449,41 @@ export async function translateText(
 
   if (uncached.length > 0) {
     for (let i = 0; i < uncached.length; i += 20) {
-      await sendBatch(tgtLang, uncached.slice(i, i + 20));
+      const batch = uncached.slice(i, i + 20);
+      await sendBatch(tgtLang, batch);
     }
   }
 
-  return list.map((text) => memoryCache[`${tgtLang}::${text}`] || text);
+  return list.map((text) => {
+    if (!text) return '';
+    return memoryCache[`${tgtLang}::${text}`] || text;
+  });
 }
 
-export function getTranslation(lang: LanguageCode, key: string): string {
-  const rawEn = EN_STRINGS[key] || humanizeKey(key);
-  const enText = cleanSourceText(rawEn);
-  if (lang === 'en') return enText;
+export function getTranslation(
+  lang: LanguageCode,
+  key: string
+): string {
+  const rawEnglish = EN_STRINGS[key] || humanizeKey(key);
+  const englishText = cleanSourceText(rawEnglish);
 
-  const tgtLang = INDIC_LANG_MAP[lang];
-  if (!tgtLang) return enText;
+  if (lang === 'en') {
+    return englishText;
+  }
 
-  const cached = memoryCache[`${tgtLang}::${enText}`];
-  if (cached) return cached;
+  const targetLanguage = INDIC_LANG_MAP[lang];
 
-  queueForModel(enText, tgtLang);
-  return enText;
+  if (!targetLanguage) {
+    return englishText;
+  }
+
+  const cacheKey = `${targetLanguage}::${englishText}`;
+  const cached = memoryCache[cacheKey];
+
+  if (cached) {
+    return cached;
+  }
+
+  queueForModel(englishText, targetLanguage);
+  return englishText;
 }

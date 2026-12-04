@@ -355,26 +355,57 @@ export class StorageService {
     }
   }
 
-  static getLanguage(): LanguageCode {
-  try {
-    const savedLanguage = localStorage.getItem(STORAGE_KEYS.LANG);
+  
+static getLanguage(): LanguageCode {
+    const supportedLanguages: LanguageCode[] = ['en', 'hi', 'bn'];
 
-    return savedLanguage === 'bn' ? 'bn' : 'en';
-  } catch {
-    return 'en';
+    try {
+      if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') {
+        return 'en';
+      }
+
+      const savedLanguage = window.localStorage.getItem(STORAGE_KEYS.LANG);
+
+      if (
+        savedLanguage === 'en' ||
+        savedLanguage === 'hi' ||
+        savedLanguage === 'bn'
+      ) {
+        return savedLanguage;
+      }
+
+      // Clear unsupported values so they cannot cause inconsistent
+      // language selection on later visits.
+      if (savedLanguage !== null) {
+        window.localStorage.removeItem(STORAGE_KEYS.LANG);
+      }
+
+      return 'en';
+    } catch (error) {
+      console.warn('Unable to read language preference', error);
+      return 'en';
+    }
   }
-}
 
-static setLanguage(lang: LanguageCode): void {
-  try {
+  static setLanguage(lang: LanguageCode): void {
     const supportedLanguage: LanguageCode =
-      lang === 'bn' ? 'bn' : 'en';
+      lang === 'hi' || lang === 'bn' || lang === 'en' ? lang : 'en';
 
-    localStorage.setItem(STORAGE_KEYS.LANG, supportedLanguage);
-  } catch (e) {
+    try {
+      if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') {
+        console.warn('Language preference cannot be saved outside the browser');
+        return;
+      }
+
+      window.localStorage.setItem(STORAGE_KEYS.LANG, supportedLanguage);
+
+    } catch (error) {
+      console.warn('Unable to save language preference', error);
+    }
+     } catch (e: unknown) {
     console.warn('Unable to save language preference', e);
   }
-}
+
   static getTheme(): 'dark' | 'light' {
     try {
       return (localStorage.getItem(STORAGE_KEYS.THEME) as 'dark' | 'light') || 'light';
@@ -386,7 +417,7 @@ static setLanguage(lang: LanguageCode): void {
   static setTheme(theme: 'dark' | 'light'): void {
     try {
       localStorage.setItem(STORAGE_KEYS.THEME, theme);
-    } catch (e) {
+     } catch (e: unknown) {
       console.warn(e);
     }
   }

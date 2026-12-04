@@ -329,10 +329,10 @@ export const PendulumLab: React.FC<Props> = ({ experiment, lang, onTrialAdded })
           <div className="bg-white dark:bg-slate-900 rounded-2xl p-3 shadow-sm border border-slate-200 dark:border-slate-800">
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
               {[
-                { step: 1, title: '1. Length & Mass Setup' },
-                { step: 2, title: '2. Angle & Environment' },
-                { step: 3, title: '3. Oscillations & Stopwatch' },
-                { step: 4, title: '4. Period & g Derivation' },
+                { step: 1, title: `1. ${t('pendulum_step_1')}` },
+                { step: 2, title: `2. ${t('pendulum_step_2')}` },
+                { step: 3, title: `3. ${t('pendulum_step_3')}` },
+                { step: 4, title: `4. ${t('pendulum_step_4')}` },
               ].map((s) => (
                 <button
                   key={s.step}

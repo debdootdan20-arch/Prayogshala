@@ -324,10 +324,10 @@ export const ExperimentTheoryView: React.FC<ExperimentTheoryViewProps> = ({
       <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 rounded-2xl p-6 text-white shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
           <h3 className="text-lg font-bold">
-            Ready to Begin Practical Laboratory Work?
+            {t('cta_ready_practical')}
           </h3>
           <p className="text-xs text-emerald-100 mt-0.5">
-            Switch to the interactive simulation workbench to calibrate variables and log data.
+            {t('cta_ready_practical_desc')}
           </p>
         </div>
 

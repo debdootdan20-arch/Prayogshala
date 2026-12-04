@@ -26,7 +26,7 @@ export const Header: React.FC<Props> = ({
 }) => {
   const t = (key: string) => getTranslation(lang, key);
 
-   const majorLanguages: LanguageCode[] = ['en', 'bn'];
+    const majorLanguages: LanguageCode[] = ['en', 'hi', 'bn'];
 
   return (
     <header className="h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 sm:px-6 shrink-0 transition-colors z-20">
@@ -90,9 +90,9 @@ export const Header: React.FC<Props> = ({
   onChange={(e) => onLanguageChange(e.target.value as LanguageCode)}
   className="bg-transparent text-slate-800 dark:text-slate-200 text-xs font-semibold focus:outline-none cursor-pointer"
 >
-  {SUPPORTED_LANGUAGES
-    .filter((l) => l.code === 'en' || l.code === 'bn')
-    .map((l) => (
+            {SUPPORTED_LANGUAGES
+  .filter((l) => ['en', 'hi', 'bn'].includes(l.code))
+  .map((l) => (
       <option
         key={l.code}
         value={l.code}
@@ -126,7 +126,7 @@ export const Header: React.FC<Props> = ({
             className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-sm transition"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>{t('export_report')}</span><span>{t('export_report')}</span>
+            <span>{t('export_report')}</span>
           </button>
         )}
       </div>
