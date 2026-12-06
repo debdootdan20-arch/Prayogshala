@@ -19,11 +19,13 @@ import { EXPERIMENTS } from './data/experiments';
 import { LanguageCode, ObservationTrial, StudentProfile, ExperimentDef } from './types';
 import { getTranslation, translateText, INDIC_LANG_MAP, cleanSourceText } from './services/translate';
 import { StorageService } from './services/storage';
+import { OfflineDB } from './services/offlineDb';
 import { PDFReportGenerator } from './services/pdfReport';
 import { Menu, X } from 'lucide-react';
 
 const originalTextMap = new WeakMap<Text, string>();
 const appliedTranslationMap = new WeakMap<Text, string>();
+let lastDomTranslationLang: LanguageCode | null = null;
 
 export default function App() {
   const [lang, setLang] = useState<LanguageCode>(() => StorageService.getLanguage());
@@ -47,9 +49,23 @@ export default function App() {
     return () => window.removeEventListener('indic-translations-updated', onTranslated);
   }, []);
 
-  useEffect(() => {
-    setTrials(StorageService.getObservations(selectedExpId));
-  }, [selectedExpId]);
+   useEffect(() => {
+  let cancelled = false;
+
+  OfflineDB.getObservations(selectedExpId)
+    .then((data) => {
+      if (!cancelled) {
+        setTrials(data);
+      }
+    })
+    .catch((error) => {
+      console.error('Failed to load offline observations:', error);
+    });
+
+  return () => {
+    cancelled = true;
+  };
+}, [selectedExpId]);
 
   useEffect(() => {
     if (isDarkMode) {
@@ -103,6 +119,35 @@ export default function App() {
           )
         );
 
+        // Restore previously translated text when the selected language changes.
+if (lastDomTranslationLang !== lang) {
+  for (const node of nodes) {
+    const previousTranslation = appliedTranslationMap.get(node);
+
+    if (previousTranslation !== undefined && node.nodeValue === previousTranslation) {
+      const original = originalTextMap.get(node);
+
+      if (original !== undefined) {
+        node.nodeValue = original;
+      }
+    }
+
+    appliedTranslationMap.delete(node);
+  }
+
+  for (const el of attrElements) {
+    for (const attr of ['placeholder', 'title', 'aria-label'] as const) {
+      const original = el.getAttribute(`data-orig-${attr}`);
+
+      if (original !== null) {
+        el.setAttribute(attr, original);
+      }
+    }
+  }
+
+  lastDomTranslationLang = lang;
+}
+
         // Restore original English when English is active
         if (lang === 'en' || !INDIC_LANG_MAP[lang]) {
           for (const node of nodes) {
@@ -129,21 +174,33 @@ export default function App() {
           orig: string;
         }[] = [];
 
-         for (const node of nodes) {
-          const currentVal = node.nodeValue ?? '';
-          if (appliedTranslationMap.get(node) === currentVal) continue;
+        for (const node of nodes) {
+  let currentVal = node.nodeValue ?? '';
 
-          if (!originalTextMap.has(node) || /[A-Za-z]{2,}/.test(currentVal)) {
-            originalTextMap.set(node, currentVal);
-          }
+  // Restore the original text before translating into another language.
+  if (appliedTranslationMap.get(node) === currentVal) {
+    const original = originalTextMap.get(node);
 
-          const orig = originalTextMap.get(node) ?? currentVal;
-          const trimmed = cleanSourceText(orig);
-          if (!shouldTranslate(trimmed)) continue;
+    if (original !== undefined) {
+      node.nodeValue = original;
+      currentVal = original;
+    }
 
-          textItems.push({ node, orig: trimmed, trimmed });
-        }
+    appliedTranslationMap.delete(node);
+  }
 
+  // Save the original only once. Never overwrite it with translated text.
+  if (!originalTextMap.has(node)) {
+    originalTextMap.set(node, currentVal);
+  }
+
+  const orig = originalTextMap.get(node) ?? currentVal;
+  const trimmed = cleanSourceText(orig);
+
+  if (!shouldTranslate(trimmed)) continue;
+
+  textItems.push({ node, orig: trimmed, trimmed });
+}
         for (const el of attrElements) {
           for (const attr of ['placeholder', 'title', 'aria-label'] as const) {
             const val = el.getAttribute(attr);
@@ -219,23 +276,51 @@ export default function App() {
 
   const activeExperiment: ExperimentDef = EXPERIMENTS.find((e) => e.id === selectedExpId) || EXPERIMENTS[0];
 
-  const handleTrialAdded = (trial: ObservationTrial) => {
-    trial.trialNumber = trials.length + 1;
-    const updated = StorageService.saveObservation(selectedExpId, trial);
+const handleTrialAdded = async (trial: ObservationTrial) => {
+  trial.trialNumber = trials.length + 1;
+
+  try {
+    const updated = await OfflineDB.saveObservation(
+      selectedExpId,
+      trial
+    );
+
+    // Keep localStorage updated for existing backup/export features.
+    StorageService.saveObservation(selectedExpId, trial);
+
     setTrials(updated);
+
     StorageService.addXP(25, 'Recorded Quantitative Trial');
     setProfile(StorageService.getProfile());
-  };
+  } catch (error) {
+    console.error('Failed to save observation:', error);
+  }
+};
 
-  const handleDeleteTrial = (trialId: string) => {
-    const updated = StorageService.deleteObservation(selectedExpId, trialId);
+const handleDeleteTrial = async (trialId: string) => {
+  try {
+    const updated = await OfflineDB.deleteObservation(
+      selectedExpId,
+      trialId
+    );
+
+    StorageService.deleteObservation(selectedExpId, trialId);
     setTrials(updated);
-  };
+  } catch (error) {
+    console.error('Failed to delete observation:', error);
+  }
+};
 
-  const handleClearAll = () => {
+const handleClearAll = async () => {
+  try {
+    await OfflineDB.clearObservations(selectedExpId);
+
     StorageService.clearObservations(selectedExpId);
     setTrials([]);
-  };
+  } catch (error) {
+    console.error('Failed to clear observations:', error);
+  }
+};
 
   const handleToggleRole = () => {
     const newRole = profile.role === 'student' ? 'teacher' : 'student';
@@ -429,10 +514,17 @@ export default function App() {
             <div className="max-w-7xl mx-auto">
               <OfflineSyncPanel
                 lang={lang}
-                onDataRestored={() => {
-                  setProfile(StorageService.getProfile());
-                  setTrials(StorageService.getObservations(selectedExpId));
-                }}
+                onDataRestored={async () => {
+  setProfile(StorageService.getProfile());
+
+  await OfflineDB.importLegacyObservations(selectedExpId);
+
+  const restoredTrials = await OfflineDB.getObservations(
+    selectedExpId
+  );
+
+  setTrials(restoredTrials);
+}}
               />
             </div>
           )}
