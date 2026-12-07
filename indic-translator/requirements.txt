@@ -1,0 +1,8 @@
+﻿fastapi
+uvicorn[standard]
+numpy>=2.1
+torch>=2.5
+transformers>=4.51
+sentencepiece
+accelerate
+indictranstoolkit

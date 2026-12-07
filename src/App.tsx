@@ -517,8 +517,6 @@ const handleClearAll = async () => {
                 onDataRestored={async () => {
   setProfile(StorageService.getProfile());
 
-  await OfflineDB.importLegacyObservations(selectedExpId);
-
   const restoredTrials = await OfflineDB.getObservations(
     selectedExpId
   );
