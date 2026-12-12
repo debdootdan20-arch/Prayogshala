@@ -327,7 +327,7 @@ export const ExperimentTheoryView: React.FC<ExperimentTheoryViewProps> = ({
             {t('cta_ready_practical')}
           </h3>
           <p className="text-xs text-emerald-100 mt-0.5">
-            {t('cta_ready_practical_desc')}
+            {t('cta_practical_description')}
           </p>
         </div>
 

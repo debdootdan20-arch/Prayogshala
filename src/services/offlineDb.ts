@@ -165,4 +165,44 @@ export class OfflineDB {
 
     await tx.done;
   }
+
+  static async importLegacyObservations(
+    experimentId: string
+  ): Promise<void> {
+    if (typeof window === 'undefined') return;
+
+    const raw = window.localStorage.getItem(
+      `${LEGACY_PREFIX}${experimentId}`
+    );
+
+    if (!raw) return;
+
+    let trials: ObservationTrial[];
+
+    try {
+      trials = JSON.parse(raw);
+
+      if (!Array.isArray(trials)) return;
+    } catch (error) {
+      console.warn('Could not read restored observations', error);
+      return;
+    }
+
+    const db = await databasePromise;
+    const tx = db.transaction('observations', 'readwrite');
+    const store = tx.objectStore('observations');
+
+    for (const trial of trials) {
+      if (!trial || typeof trial.id !== 'string') continue;
+
+      await store.put({
+        key: `${experimentId}::${trial.id}`,
+        experimentId,
+        trial,
+      });
+    }
+
+    await tx.done;
+  }
+
 }

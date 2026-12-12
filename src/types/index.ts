@@ -122,3 +122,12 @@ export interface StudentProfile {
   badges: string[];
   completedExperiments: string[];
 }
+export interface AuthProfile {
+  id: string;
+  full_name: string | null;
+  role: 'student' | 'teacher';
+  created_at: string;
+  institution: string | null;
+  subjects: string | null;
+  qualification: string | null;
+}

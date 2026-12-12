@@ -22,6 +22,11 @@ import { StorageService } from './services/storage';
 import { OfflineDB } from './services/offlineDb';
 import { PDFReportGenerator } from './services/pdfReport';
 import { Menu, X } from 'lucide-react';
+import { AuthScreen } from './components/auth/AuthScreen';
+import { supabase } from './lib/supabase';
+import { getCurrentUser, getUserProfile, signOut } from './lib/auth';
+import type { AuthProfile } from './types/index';
+
 
 const originalTextMap = new WeakMap<Text, string>();
 const appliedTranslationMap = new WeakMap<Text, string>();
@@ -36,6 +41,9 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [profile, setProfile] = useState<StudentProfile>(() => StorageService.getProfile());
   const [trials, setTrials] = useState<ObservationTrial[]>(() => StorageService.getObservations('exp_pendulum'));
+  const [authProfile, setAuthProfile] = useState<AuthProfile | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
+  
 
   const handleLanguageChange = (newLang: LanguageCode) => {
     StorageService.setLanguage(newLang);
@@ -48,6 +56,77 @@ export default function App() {
     window.addEventListener('indic-translations-updated', onTranslated);
     return () => window.removeEventListener('indic-translations-updated', onTranslated);
   }, []);
+  useEffect(() => {
+  let mounted = true;
+
+  const loadAuthenticatedProfile = async (userId: string) => {
+    try {
+      const data = await getUserProfile(userId);
+
+      if (mounted) {
+        setAuthProfile(data);
+        setProfile((current) => ({
+          ...current,
+          name: data.full_name || current.name,
+          role: data.role,
+        }));
+
+        setActiveNav(
+          data.role === 'teacher' ? 'teacher' : 'experiments'
+        );
+      }
+    } catch (error) {
+      console.error('Failed to load authenticated profile:', error);
+
+      if (mounted) {
+        setAuthProfile(null);
+      }
+    } finally {
+      if (mounted) {
+        setAuthLoading(false);
+      }
+    }
+  };
+
+  const initializeAuth = async () => {
+    try {
+      const user = await getCurrentUser();
+
+      if (user) {
+        await loadAuthenticatedProfile(user.id);
+      } else if (mounted) {
+        setAuthProfile(null);
+        setAuthLoading(false);
+      }
+    } catch (error) {
+      console.error('Authentication initialization failed:', error);
+
+      if (mounted) {
+        setAuthProfile(null);
+        setAuthLoading(false);
+      }
+    }
+  };
+
+  void initializeAuth();
+
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN' && session?.user) {
+      setAuthLoading(true);
+      void loadAuthenticatedProfile(session.user.id);
+    } else if (event === 'SIGNED_OUT') {
+      setAuthProfile(null);
+      setAuthLoading(false);
+    }
+  });
+
+  return () => {
+    mounted = false;
+    subscription.unsubscribe();
+  };
+}, []);
 
    useEffect(() => {
   let cancelled = false;
@@ -322,19 +401,16 @@ const handleClearAll = async () => {
   }
 };
 
-  const handleToggleRole = () => {
-    const newRole = profile.role === 'student' ? 'teacher' : 'student';
-    const updated = { ...profile, role: newRole as any };
-    StorageService.saveProfile(updated);
-    setProfile(updated);
-    if (newRole === 'teacher') {
-      setActiveNav('teacher');
-    } else {
-      setActiveNav('experiments');
-    }
-  };
-
-  const handleExportLabReport = () => {
+  const handleLogout = async () => {
+  try {
+    await signOut();
+    setAuthProfile(null);
+    setActiveNav('experiments');
+  } catch (error) {
+    console.error('Logout failed:', error);
+  }
+};
+   const handleExportLabReport = () => {
     PDFReportGenerator.downloadPDF({
       experiment: activeExperiment,
       trials,
@@ -344,8 +420,24 @@ const handleClearAll = async () => {
   };
 
   const t = (key: string) => getTranslation(lang, key);
+  
 
+  if (authLoading) {
   return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-100 dark:bg-slate-950">
+      <p className="text-slate-600 dark:text-slate-300">
+        Loading PrayogShala...
+      </p>
+    </div>
+  );
+}
+
+
+
+if (!authProfile) {
+  return <AuthScreen onAuthenticated={() => undefined} />;
+}
+return (
     <div className="flex h-screen w-screen bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-200 font-sans overflow-hidden">
       <div className="hidden md:flex shrink-0">
         <Sidebar
@@ -355,7 +447,6 @@ const handleClearAll = async () => {
           selectedExpId={selectedExpId}
           onSelectExperiment={setSelectedExpId}
           profile={profile}
-          onToggleRole={handleToggleRole}
         />
       </div>
 
@@ -385,7 +476,6 @@ const handleClearAll = async () => {
                   setMobileMenuOpen(false);
                 }}
                 profile={profile}
-                onToggleRole={handleToggleRole}
               />
             </div>
           </div>
@@ -402,20 +492,32 @@ const handleClearAll = async () => {
             <Menu className="w-5 h-5" />
           </button>
           <div className="flex-1">
-            <Header
-              lang={lang}
-              onLanguageChange={handleLanguageChange}
-              activeNav={activeNav}
-              selectedExperiment={activeExperiment}
-              isDarkMode={isDarkMode}
-              onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
-              profile={profile}
-              onExportLabReport={handleExportLabReport}
-            />
-          </div>
-        </div>
+            
+<div className="flex items-center gap-3">
+  <div className="flex-1 min-w-0">
+    <Header
+      lang={lang}
+      onLanguageChange={handleLanguageChange}
+      activeNav={activeNav}
+      selectedExperiment={activeExperiment}
+      isDarkMode={isDarkMode}
+      onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
+      profile={profile}
+      onExportLabReport={handleExportLabReport}
+    />
+  </div>
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+  <button
+    onClick={handleLogout}
+    className="mr-3 px-3 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-colors"
+  >
+    Logout
+ </button>
+</div>
+</div>
+</div>
+
+<main className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
           {activeNav === 'experiments' && (
             <div className="space-y-6 max-w-7xl mx-auto">
               {selectedExpId === 'exp_pendulum' && (
