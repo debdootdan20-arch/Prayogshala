@@ -1,7 +1,12 @@
 
 import { LanguageCode, LanguageMeta } from '../types';
 
-const API_URL = 'http://127.0.0.1:8000/translate';
+const API_BASE_URL = (
+  import.meta.env.VITE_TRANSLATION_API_URL ||
+  'http://127.0.0.1:8000'
+).replace(/\/$/, '');
+
+const API_URL = `${API_BASE_URL}/translate`;
 const CACHE_KEY = 'prayogshala_indictrans2_cache_v2';
 
 export const SUPPORTED_LANGUAGES: LanguageMeta[] = [

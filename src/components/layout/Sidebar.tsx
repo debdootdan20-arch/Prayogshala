@@ -11,7 +11,7 @@ interface Props {
   selectedExpId: string;
   onSelectExperiment: (id: string) => void;
   profile: StudentProfile;
-  onToggleRole: () => void;
+
 }
 
 export const Sidebar: React.FC<Props> = ({
@@ -21,7 +21,6 @@ export const Sidebar: React.FC<Props> = ({
   selectedExpId,
   onSelectExperiment,
   profile,
-  onToggleRole,
 }) => {
   const t = (key: string) => getTranslation(lang, key);
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState<'all' | ExperimentCategory>('all');
@@ -270,17 +269,15 @@ export const Sidebar: React.FC<Props> = ({
             </div>
           </div>
 
-          <button
-            onClick={onToggleRole}
-            className={`px-2 py-1 rounded text-[9px] font-bold border transition shrink-0 ${
-              profile.role === 'teacher'
-                ? 'bg-purple-950/80 text-purple-300 border-purple-800 hover:bg-purple-900'
-                : 'bg-blue-950/80 text-blue-300 border-blue-800 hover:bg-blue-900'
-            }`}
-            title={`Switch to ${profile.role === 'student' ? 'Teacher' : 'Student'} mode`}
-          >
-            {profile.role === 'student' ? 'STUDENT' : 'TEACHER'}
-          </button>
+          <span
+  className={`px-2 py-1 rounded text-[9px] font-bold border shrink-0 ${
+    profile.role === 'teacher'
+      ? 'bg-purple-950/80 text-purple-300 border-purple-800'
+      : 'bg-blue-950/80 text-blue-300 border-blue-800'
+  }`}
+>
+  {profile.role === 'student' ? 'STUDENT' : 'TEACHER'}
+</span>
         </div>
       </div>
     </aside>
