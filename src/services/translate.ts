@@ -9,16 +9,66 @@ const API_BASE_URL = (
 const API_URL = `${API_BASE_URL}/translate`;
 const CACHE_KEY = 'prayogshala_indictrans2_cache_v2';
 
+
 export const SUPPORTED_LANGUAGES: LanguageMeta[] = [
-  { code: 'en', name: 'English', nativeName: 'English', script: 'Latin', flag: '🌐' },
-  { code: 'hi', name: 'Hindi', nativeName: 'हिन्दी', script: 'Devanagari', flag: '🇮🇳' },
-  { code: 'bn', name: 'Bengali', nativeName: 'বাংলা', script: 'Bengali', flag: '🇮🇳' },
-  { code: 'mr', name: 'Marathi', nativeName: 'मराठी', script: 'Devanagari', flag: '🚩' },
-  { code: 'ta', name: 'Tamil', nativeName: 'தமிழ்', script: 'Tamil', flag: '🏛️' },
-  { code: 'te', name: 'Telugu', nativeName: 'తెలుగు', script: 'Telugu', flag: '🌾' },
-  { code: 'gu', name: 'Gujarati', nativeName: 'ગુજરાતી', script: 'Gujarati', flag: '🦁' },
-  { code: 'kn', name: 'Kannada', nativeName: 'ಕನ್ನಡ', script: 'Kannada', flag: '🌺' },
+  {
+    code: 'en',
+    name: 'English',
+    nativeName: 'English',
+    script: 'Latin',
+    flag: '🇬🇧',
+  },
+  {
+    code: 'hi',
+    name: 'Hindi',
+    nativeName: 'हिन्दी',
+    script: 'Devanagari',
+    flag: '🇮🇳',
+  },
+  {
+    code: 'bn',
+    name: 'Bengali',
+    nativeName: 'বাংলা',
+    script: 'Bengali',
+    flag: '🇮🇳',
+  },
+  {
+    code: 'mr',
+    name: 'Marathi',
+    nativeName: 'मराठी',
+    script: 'Devanagari',
+    flag: '🇮🇳',
+  },
+  {
+    code: 'ta',
+    name: 'Tamil',
+    nativeName: 'தமிழ்',
+    script: 'Tamil',
+    flag: '🇮🇳',
+  },
+  {
+    code: 'te',
+    name: 'Telugu',
+    nativeName: 'తెలుగు',
+    script: 'Telugu',
+    flag: '🇮🇳',
+  },
+  {
+    code: 'gu',
+    name: 'Gujarati',
+    nativeName: 'ગુજરાતી',
+    script: 'Gujarati',
+    flag: '🇮🇳',
+  },
+  {
+    code: 'kn',
+    name: 'Kannada',
+    nativeName: 'ಕನ್ನಡ',
+    script: 'Kannada',
+    flag: '🇮🇳',
+  },
 ];
+
 
 export const INDIC_LANG_MAP: Record<string, string> = {
   hi: 'hin_Deva',
