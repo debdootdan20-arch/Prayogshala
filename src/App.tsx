@@ -20,6 +20,7 @@ import { LanguageCode, ObservationTrial, StudentProfile, ExperimentDef } from '.
 import { getTranslation, translateText, INDIC_LANG_MAP, cleanSourceText } from './services/translate';
 import { StorageService } from './services/storage';
 import { OfflineDB } from './services/offlineDb';
+import { syncUserObservations } from './services/cloudSync';
 import { PDFReportGenerator } from './services/pdfReport';
 import { Menu, X } from 'lucide-react';
 import { AuthScreen } from './components/auth/AuthScreen';
@@ -40,7 +41,7 @@ export default function App() {
   const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [profile, setProfile] = useState<StudentProfile>(() => StorageService.getProfile());
-  const [trials, setTrials] = useState<ObservationTrial[]>(() => StorageService.getObservations('exp_pendulum'));
+  const [trials, setTrials] = useState<ObservationTrial[]>([]);
   const [authProfile, setAuthProfile] = useState<AuthProfile | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   
@@ -131,20 +132,27 @@ export default function App() {
    useEffect(() => {
   let cancelled = false;
 
-  OfflineDB.getObservations(selectedExpId)
+  if (!authProfile?.id) {
+    setTrials([]);
+    return () => {
+      cancelled = true;
+    };
+  }
+
+  OfflineDB.getUserObservations(authProfile.id, selectedExpId)
     .then((data) => {
       if (!cancelled) {
         setTrials(data);
       }
     })
     .catch((error) => {
-      console.error('Failed to load offline observations:', error);
+      console.error('Failed to load user observations:', error);
     });
 
   return () => {
     cancelled = true;
   };
-}, [selectedExpId]);
+}, [selectedExpId, authProfile?.id]);
 
   useEffect(() => {
     if (isDarkMode) {
@@ -356,35 +364,50 @@ if (lastDomTranslationLang !== lang) {
   const activeExperiment: ExperimentDef = EXPERIMENTS.find((e) => e.id === selectedExpId) || EXPERIMENTS[0];
 
 const handleTrialAdded = async (trial: ObservationTrial) => {
+  if (!authProfile?.id) return;
+
   trial.trialNumber = trials.length + 1;
 
   try {
-    const updated = await OfflineDB.saveObservation(
+    const updated = await OfflineDB.saveUserObservation(
+      authProfile.id,
       selectedExpId,
       trial
     );
 
-    // Keep localStorage updated for existing backup/export features.
-    StorageService.saveObservation(selectedExpId, trial);
-
     setTrials(updated);
-
     StorageService.addXP(25, 'Recorded Quantitative Trial');
     setProfile(StorageService.getProfile());
+
+    if (navigator.onLine) {
+      void syncUserObservations(authProfile.id).catch((error) => {
+        console.warn('Cloud sync pending:', error);
+      });
+    }
   } catch (error) {
     console.error('Failed to save observation:', error);
   }
 };
+ 
+ 
 
 const handleDeleteTrial = async (trialId: string) => {
+  if (!authProfile?.id) return;
+
   try {
-    const updated = await OfflineDB.deleteObservation(
+    const updated = await OfflineDB.deleteUserObservation(
+      authProfile.id,
       selectedExpId,
       trialId
     );
 
-    StorageService.deleteObservation(selectedExpId, trialId);
     setTrials(updated);
+
+    if (navigator.onLine) {
+      void syncUserObservations(authProfile.id).catch((error) => {
+        console.warn('Cloud deletion pending:', error);
+      });
+    }
   } catch (error) {
     console.error('Failed to delete observation:', error);
   }
@@ -398,7 +421,26 @@ const handleClearAll = async () => {
     setTrials([]);
   } catch (error) {
     console.error('Failed to clear observations:', error);
+  }const handleClearAll = async () => {
+  if (!authProfile?.id) return;
+
+  try {
+    await OfflineDB.clearUserObservations(
+      authProfile.id,
+      selectedExpId
+    );
+
+    setTrials([]);
+
+    if (navigator.onLine) {
+      void syncUserObservations(authProfile.id).catch((error) => {
+        console.warn('Cloud clear pending:', error);
+      });
+    }
+  } catch (error) {
+    console.error('Failed to clear observations:', error);
   }
+};
 };
 
   const handleLogout = async () => {
@@ -614,22 +656,38 @@ return (
 
           {activeNav === 'sync' && (
             <div className="max-w-7xl mx-auto">
-              <OfflineSyncPanel
+                          <OfflineSyncPanel
                 lang={lang}
+                onSync={async () => {
+                  if (!authProfile?.id) {
+                    throw new Error('Please sign in to synchronize.');
+                  }
+
+                  const result = await syncUserObservations(authProfile.id);
+
+                  const refreshedTrials = await OfflineDB.getUserObservations(
+                    authProfile.id,
+                    selectedExpId
+                  );
+
+                  setTrials(refreshedTrials);
+
+                  return result;
+                }}
                 onDataRestored={async () => {
-  setProfile(StorageService.getProfile());
+                  setProfile(StorageService.getProfile());
 
-  const restoredTrials = await OfflineDB.getObservations(
-    selectedExpId
-  );
+                  const restoredTrials = await OfflineDB.getObservations(
+                    selectedExpId
+                  );
 
-  setTrials(restoredTrials);
-}}
+                  setTrials(restoredTrials);
+                }}
               />
-            </div>
+                          </div>
           )}
         </main>
       </div>
     </div>
   );
-}
+}  
